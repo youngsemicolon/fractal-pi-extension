@@ -1,0 +1,49 @@
+{
+  "name": "fractal-pi-extension",
+  "version": "0.1.0",
+  "description": "Pi package that delegates tasks to Fractal's Recursive Language Model runtime.",
+  "type": "module",
+  "license": "MIT",
+  "keywords": [
+    "pi-package",
+    "pi-extension",
+    "fractal",
+    "rlm",
+    "recursive-language-model",
+    "coding-agent"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/youngsemicolon/fractal-pi-extension.git"
+  },
+  "bugs": {
+    "url": "https://github.com/youngsemicolon/fractal-pi-extension/issues"
+  },
+  "homepage": "https://github.com/youngsemicolon/fractal-pi-extension#readme",
+  "engines": {
+    "node": ">=22.19.0"
+  },
+  "scripts": {
+    "typecheck": "tsc --noEmit",
+    "test": "vitest --run --coverage",
+    "check": "npm run typecheck && npm test"
+  },
+  "pi": {
+    "extensions": [
+      "./src/index.ts"
+    ]
+  },
+  "peerDependencies": {
+    "@earendil-works/pi-coding-agent": "*",
+    "typebox": "*"
+  },
+  "devDependencies": {
+    "@earendil-works/pi-coding-agent": "^0.80.2",
+    "@types/node": "^24.12.4",
+    "@vitest/coverage-v8": "^4.1.9",
+    "typebox": "^1.1.38",
+    "typescript": "^5.9.3",
+    "vitest": "^4.1.9"
+  }
+}
+
