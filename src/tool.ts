@@ -1,17 +1,21 @@
 import type { AgentToolUpdateCallback } from "@earendil-works/pi-coding-agent";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { formatFractalRun } from "./format.ts";
-import { runFractalHeadless } from "./fractal-cli.ts";
+import { runRlmLoop, type RlmLoopOptions } from "./rlm-loop.ts";
 import type { FractalRun, FractalRunRequest, FractalToolDetails, FractalToolParams } from "./types.ts";
 
-export type FractalRunner = (request: FractalRunRequest, options: { signal?: AbortSignal }) => Promise<FractalRun>;
+export type FractalRunner = (
+  request: FractalRunRequest,
+  options: { signal?: AbortSignal }
+) => Promise<FractalRun>;
 
 export async function executeFractalDelegate(
   params: FractalToolParams,
   ctx: Pick<ExtensionContext, "cwd">,
   signal: AbortSignal | undefined,
   onUpdate: AgentToolUpdateCallback<FractalToolDetails> | undefined,
-  runner: FractalRunner = runFractalHeadless
+  runner: FractalRunner = (request, options) =>
+    runRlmLoop(request, { ...(options.signal ? { signal: options.signal } : {}) })
 ) {
   const workspace = params.workspace?.trim() || ctx.cwd;
   onUpdate?.({
@@ -23,16 +27,14 @@ export async function executeFractalDelegate(
   const run = await runner({ ...params, workspace }, runnerOptions);
   const text = formatFractalRun(run);
   const details: FractalToolDetails = {
-    command: run.command,
-    args: run.args,
-    exitCode: run.exitCode,
-    signal: run.signal,
-    stderr: run.stderr,
-    stderrTruncated: run.stderrTruncated,
-    result: run.result
+    result: run.result,
+    logs: run.logs,
+    logsTruncated: run.logsTruncated
   };
   return {
     content: [{ type: "text" as const, text }],
     details
   };
 }
+
+export type { RlmLoopOptions } from "./rlm-loop.ts";

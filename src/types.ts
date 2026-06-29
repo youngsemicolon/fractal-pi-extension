@@ -39,38 +39,72 @@ export interface FractalRunRequest extends FractalToolParams {
   workspace: string;
 }
 
-export interface FractalCommandConfig {
-  command: string;
-  baseArgs: string[];
+export interface LLMMessage {
+  role: "system" | "user" | "assistant";
+  content: string;
 }
 
-export interface FractalProcessResult {
+export interface LLMUsage {
+  input_tokens: number;
+  output_tokens: number;
+  cost: number;
+}
+
+export interface LLMResponse {
+  content: string;
+  usage: LLMUsage;
+  model: string;
+}
+
+export interface RLMAction {
+  reasoning: string;
+  code: string;
+  submit: boolean;
+  response: string;
+  changed_files: string[];
+}
+
+export interface ExecutionResult {
   stdout: string;
   stderr: string;
   exitCode: number;
-  signal: NodeJS.Signals | null;
+  durationMs: number;
   killed: boolean;
-  stdoutTruncated: boolean;
-  stderrTruncated: boolean;
+  error: string | null;
+}
+
+export interface RLMIteration {
+  index: number;
+  reasoning: string;
+  code: string;
+  result: ExecutionResult | null;
+  submitted: boolean;
+  actionError: string | null;
+}
+
+export interface RLMConfig {
+  workspace: string;
+  task: string;
+  context: string;
+  include: string[];
+  maxIterations: number;
+  lm: string;
+  subLm: string;
+  debug: boolean;
+  sessionId: string;
+  resume: string | null;
+  fresh: boolean;
+  ephemeral: boolean;
 }
 
 export interface FractalRun {
-  command: string;
-  args: string[];
-  exitCode: number;
-  signal: NodeJS.Signals | null;
-  stderr: string;
-  stderrTruncated: boolean;
   result: FractalHeadlessResult;
+  logs: string;
+  logsTruncated: boolean;
 }
 
 export interface FractalToolDetails {
-  command: string;
-  args: string[];
-  exitCode: number;
-  signal: NodeJS.Signals | null;
-  stderr: string;
-  stderrTruncated: boolean;
   result: FractalHeadlessResult;
+  logs: string;
+  logsTruncated: boolean;
 }
-

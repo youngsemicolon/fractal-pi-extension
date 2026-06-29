@@ -1,88 +1,96 @@
-import { mkdtempSync, writeFileSync } from "node:fs";
+import { mkdtempSync, mkdirSync, writeFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import type {
+  ExecutionResult,
+  FractalHeadlessResult,
+  FractalRun,
+  FractalUsage,
+  LLMResponse
+} from "../src/types.ts";
 
 export function makeTempDir(prefix = "fractal-pi-test-"): string {
   return mkdtempSync(join(tmpdir(), prefix));
 }
 
-export function writeFakeFractalScript(): string {
-  const dir = makeTempDir("fractal-pi-script-");
-  const script = join(dir, "fake-fractal.mjs");
-  writeFileSync(
-    script,
-    `
-const mode = process.argv[2];
-let stdin = "";
-process.stdin.setEncoding("utf8");
-process.stdin.on("data", (chunk) => { stdin += chunk; });
-process.stdin.on("end", () => {
-  const payload = {
-    session_id: "session-123",
-    workspace: process.cwd(),
-    status: "succeeded",
-    response: "received:" + stdin,
-    changed_files: ["src/example.ts"],
-    usage: {
-      input_tokens: 10,
-      output_tokens: 5,
-      cost: 0.0123,
-      duration_ms: 42,
-      iterations: 2,
-      context_tokens: 9
-    },
-    error: null
-  };
-  if (mode === "failed") {
-    payload.status = "failed";
-    payload.response = "";
-    payload.changed_files = [];
-    payload.usage = null;
-    payload.error = "model unavailable";
-    process.stderr.write("diagnostic line");
-    console.log(JSON.stringify(payload));
-    process.exit(1);
-  }
-  if (mode === "stderr-big") {
-    payload.status = "failed";
-    payload.response = "";
-    payload.changed_files = [];
-    payload.usage = null;
-    payload.error = "large stderr";
-    process.stderr.write("e".repeat(2048));
-    console.log(JSON.stringify(payload));
-    process.exit(1);
-  }
-  if (mode === "success-nonzero") {
-    console.log(JSON.stringify(payload));
-    process.exit(1);
-  }
-  if (mode === "nonjson") {
-    console.log("not json");
-    process.exit(1);
-  }
-  if (mode === "big") {
-    process.stdout.write("x".repeat(128));
-    process.exit(0);
-  }
-  if (mode === "slow") {
-    setTimeout(() => {
-      console.log(JSON.stringify(payload));
-    }, 1000);
-    return;
-  }
-  console.log(JSON.stringify(payload));
-});
-`,
-    "utf8"
-  );
-  return script;
+export function makeTempWorkspace(): string {
+  const dir = makeTempDir("fractal-ws-");
+  mkdirSync(join(dir, "src"), { recursive: true });
+  writeFileSync(join(dir, "src", "hello.txt"), "hello world\n", "utf8");
+  writeFileSync(join(dir, "AGENTS.md"), "# Test Workspace\n", "utf8");
+  return dir;
 }
 
-export function fakeFractalEnv(script: string, mode = "ok"): NodeJS.ProcessEnv {
+export function cleanupDir(dir: string): void {
+  try {
+    rmSync(dir, { recursive: true, force: true });
+  } catch {
+    // best-effort
+  }
+}
+
+export function makeUsage(overrides: Partial<FractalUsage> = {}): FractalUsage {
   return {
-    ...process.env,
-    FRACTAL_PI_COMMAND: process.execPath,
-    FRACTAL_PI_COMMAND_ARGS: JSON.stringify([script, mode])
+    input_tokens: 10,
+    output_tokens: 5,
+    cost: 0.0123,
+    duration_ms: 42,
+    iterations: 2,
+    context_tokens: 9,
+    ...overrides
   };
+}
+
+export function makeHeadlessResult(
+  overrides: Partial<FractalHeadlessResult> = {}
+): FractalHeadlessResult {
+  return {
+    session_id: "session-123",
+    workspace: "/repo",
+    status: "succeeded",
+    response: "final response",
+    changed_files: ["src/example.ts"],
+    usage: makeUsage(),
+    error: null,
+    ...overrides
+  };
+}
+
+export function makeRun(
+  resultOverrides: Partial<FractalHeadlessResult> = {},
+  runOverrides: Partial<FractalRun> = {}
+): FractalRun {
+  return {
+    result: makeHeadlessResult(resultOverrides),
+    logs: "",
+    logsTruncated: false,
+    ...runOverrides
+  };
+}
+
+export function makeLLMResponse(overrides: Partial<LLMResponse> = {}): LLMResponse {
+  return {
+    content: "assistant response",
+    usage: { input_tokens: 10, output_tokens: 5, cost: 0.001 },
+    model: "test-model",
+    ...overrides
+  };
+}
+
+export function makeExecutionResult(
+  overrides: Partial<ExecutionResult> = {}
+): ExecutionResult {
+  return {
+    stdout: "",
+    stderr: "",
+    exitCode: 0,
+    durationMs: 10,
+    killed: false,
+    error: null,
+    ...overrides
+  };
+}
+
+export function assertPath(path: string): void {
+  if (!existsSync(path)) throw new Error(`Expected path not found: ${path}`);
 }

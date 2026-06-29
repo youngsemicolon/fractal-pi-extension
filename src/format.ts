@@ -63,15 +63,14 @@ export function formatUsage(usage: FractalUsage | null): string {
 }
 
 function formatDiagnostics(run: FractalRun, result: FractalHeadlessResult): string {
-  const stderr = run.stderr.trim();
-  if (result.status === "succeeded" || !stderr) return "";
-  const suffix = run.stderrTruncated ? "\n[stderr truncated]" : "";
-  return `Diagnostics:\n${stderr}${suffix}`;
+  const logs = run.logs.trim();
+  if (result.status === "succeeded" || !logs) return "";
+  const suffix = run.logsTruncated ? "\n[logs truncated]" : "";
+  return `Diagnostics:\n${logs}${suffix}`;
 }
 
-function writeTempOutput(content: string): string {
+export function writeTempOutput(content: string): string {
   const path = join(tmpdir(), `fractal-pi-${randomUUID()}.txt`);
   writeFileSync(path, content, "utf8");
   return path;
 }
-

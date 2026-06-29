@@ -4,4 +4,4 @@ dist/
 .DS_Store
 *.log
 upstream/
-rollout.jsonl
+rollout*.jsonl

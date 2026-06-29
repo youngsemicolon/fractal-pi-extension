@@ -5,44 +5,17 @@ import {
   formatFractalRun,
   formatStatus,
   formatUsage,
-  renderRun
+  renderRun,
+  writeTempOutput
 } from "../src/format.ts";
-import type { FractalRun } from "../src/types.ts";
-
-const makeRun = (overrides: Partial<FractalRun["result"]> = {}, runOverrides: Partial<FractalRun> = {}): FractalRun => {
-  const result = {
-    session_id: "session-1",
-    workspace: "/repo",
-    status: "succeeded" as const,
-    response: "final response",
-    changed_files: ["src/a.ts"],
-    usage: {
-      input_tokens: 10,
-      output_tokens: 3,
-      cost: 0.5,
-      duration_ms: 200,
-      iterations: 2,
-      context_tokens: 9
-    },
-    error: null,
-    ...overrides
-  };
-  return {
-    command: "fractal",
-    args: ["-p", "-"],
-    exitCode: 0,
-    signal: null,
-    stderr: "",
-    stderrTruncated: false,
-    result,
-    ...runOverrides
-  };
-};
+import { makeRun } from "./helpers.ts";
 
 describe("format helpers", () => {
   it("formats statuses, changed files, and usage branches", () => {
     expect(formatStatus("succeeded")).toBe("succeeded");
     expect(formatStatus("max_iterations")).toBe("max iterations reached");
+    expect(formatStatus("failed")).toBe("failed");
+    expect(formatStatus("interrupted")).toBe("interrupted");
     expect(formatChangedFiles([])).toBe("Changed files: none");
     expect(formatChangedFiles(["a", "b"])).toBe("Changed files:\n- a\n- b");
     expect(formatUsage(null)).toBe("Usage: unavailable");
@@ -65,17 +38,15 @@ describe("format helpers", () => {
     expect(renderRun(makeRun()).trim()).not.toContain("Diagnostics:");
 
     const failed = renderRun(
-      makeRun(
-        { status: "failed", usage: null, error: "bad", changed_files: [] },
-        { stderr: "stderr detail", stderrTruncated: true }
-      )
+      makeRun({ status: "failed", usage: null, error: "bad", changed_files: [] }, { logs: "stderr detail", logsTruncated: true })
     );
     expect(failed).toContain("Fractal status: failed");
     expect(failed).toContain("Error: bad");
-    expect(failed).toContain("Diagnostics:\nstderr detail\n[stderr truncated]");
-    expect(renderRun(makeRun({ status: "failed" }, { stderr: "plain stderr" }))).toContain(
-      "Diagnostics:\nplain stderr"
+    expect(failed).toContain("Diagnostics:\nstderr detail\n[logs truncated]");
+    expect(renderRun(makeRun({ status: "failed" }, { logs: "plain logs" }))).toContain(
+      "Diagnostics:\nplain logs"
     );
+    expect(renderRun(makeRun({ status: "succeeded" }, { logs: "some logs" }))).not.toContain("Diagnostics:");
   });
 
   it("returns untruncated output or saves full output when truncated", () => {
@@ -106,6 +77,13 @@ describe("format helpers", () => {
     const path = match?.[1] ?? "";
     expect(existsSync(path)).toBe(true);
     expect(readFileSync(path, "utf8")).toContain("y".repeat(200));
+    rmSync(path);
+  });
+
+  it("writeTempOutput creates a temp file and returns its path", () => {
+    const path = writeTempOutput("hello world");
+    expect(existsSync(path)).toBe(true);
+    expect(readFileSync(path, "utf8")).toBe("hello world");
     rmSync(path);
   });
 });
